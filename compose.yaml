@@ -1,0 +1,17 @@
+services:
+  mysql-db:
+    image: docker.io/library/mysql:8.4
+    container_name: mysql_server
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tercatat_db
+      MYSQL_USER: user
+      MYSQL_PASSWORD: user
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql:Z
+
+volumes:
+  mysql_data:
