@@ -69,9 +69,11 @@ src/
 ├── utils/              # Utilities
 │   ├── pagination.ts
 │   ├── jwt.ts
-│   └── logger.ts
+│   ├── logger.ts
+│   └── email.ts         # SMTP email sending
 ├── services/           # Business logic (DB queries)
 │   ├── user.service.ts
+│   ├── magicToken.service.ts  # Magic token lifecycle
 │   ├── task.service.ts
 │   ├── finance.service.ts
 │   └── log.service.ts
@@ -95,6 +97,7 @@ src/
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
+| POST | `/api/v1/auth/request-magic-link` | Request a magic login link (sent to email) |
 | POST | `/api/v1/auth/magic-login` | Exchange magic token for JWT |
 | GET | `/api/v1/users/me` | Get authenticated user profile |
 
@@ -127,13 +130,28 @@ src/
 
 ## Authentication Flow
 
-1. **Get a magic login token**: Insert a user with a `magic_token` into the `users` table.
-2. **Exchange token for JWT**:
+1. **Request a magic link**: Send the user's email to get a time-limited magic link (valid 15 min, single-use):
+   ```bash
+   curl -X POST http://localhost:3000/api/v1/auth/request-magic-link \
+     -H "Content-Type: application/json" \
+     -d '{"email": "user@example.com"}'
+   ```
+   Response (dev mode, when SMTP not configured):
+   ```json
+   {
+     "message": "If the email exists, a magic link has been sent.",
+     "magic_link": "http://localhost:3000/auth/callback?token=abc123"
+   }
+   ```
+   In production (SMTP configured), the link is emailed and `magic_link` is `null`.
+
+2. **Exchange token for JWT**: Use the token from the magic link:
    ```bash
    curl -X POST http://localhost:3000/api/v1/auth/magic-login \
      -H "Content-Type: application/json" \
-     -d '{"token": "your-magic-token"}'
+     -d '{"token": "abc123"}'
    ```
+
 3. **Use the JWT** on protected endpoints:
    ```bash
    curl http://localhost:3000/api/v1/tasks \
@@ -167,13 +185,21 @@ Response format:
 | `PORT` | 3000 | Server port |
 | `DB_HOST` | localhost | Database host |
 | `DB_PORT` | 3306 | Database port |
-| `DB_USER` | app_user | Database user |
+| `DB_USER` | user | Database user |
 | `DB_PASSWORD` | — | Database password |
 | `DB_NAME` | tercatat_db | Database name |
 | `JWT_SECRET` | `dev-secret-change-me` | JWT signing secret |
 | `JWT_EXPIRES_IN` | 24h | JWT expiration |
 | `DEFAULT_PAGE_SIZE` | 20 | Default items per page |
 | `MAX_PAGE_SIZE` | 100 | Maximum items per page |
+| `MAGIC_TOKEN_EXPIRY` | 900 | Magic token expiry in seconds (15 min) |
+| `APP_URL` | `http://localhost:3000` | App URL for magic link construction |
+| `SMTP_HOST` | (empty) | SMTP host (leave empty for dev mode) |
+| `SMTP_PORT` | 587 | SMTP port |
+| `SMTP_SECURE` | false | Use TLS for SMTP |
+| `SMTP_USER` | (empty) | SMTP username |
+| `SMTP_PASS` | (empty) | SMTP password |
+| `EMAIL_FROM` | `noreply@tercatat.com` | Sender email address |
 
 ## Development
 
@@ -184,7 +210,7 @@ pnpm typecheck    # Type check with TypeScript
 
 ## OpenAPI
 
-The full API specification is available in [`src/openapi.yaml`](src/openapi.yaml). You can import it into tools like [Swagger UI](https://petstore.swagger.io/) or [Redoc](https://redoc.ly/).
+The full API specification is available in [`openapi.yaml`](openapi.yaml). You can import it into tools like [Swagger UI](https://petstore.swagger.io/) or [Redoc](https://redoc.ly/).
 
 ## License
 

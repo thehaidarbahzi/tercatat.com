@@ -4,6 +4,10 @@ export const magicLoginSchema = z.object({
   token: z.string().min(1, "Token is required"),
 });
 
+export const requestMagicLinkSchema = z.object({
+  email: z.string().email("Valid email is required"),
+});
+
 export const createTaskSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),

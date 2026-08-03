@@ -43,6 +43,22 @@ export async function getUserById(id: number): Promise<User | null> {
   return mapUser(userRows[0]);
 }
 
+export async function getUserByEmail(email: string): Promise<User | null> {
+  const conn = getConnection();
+  const [rows] = await conn.execute(
+    "SELECT id, email, name, magic_token, last_login, created_at, updated_at FROM users WHERE email = ? LIMIT 1",
+    [email]
+  );
+
+  const userRows = rows as unknown as UserRow[];
+
+  if (userRows.length === 0) {
+    return null;
+  }
+
+  return mapUser(userRows[0]);
+}
+
 export async function updateLastLogin(id: number): Promise<void> {
   const conn = getConnection();
   await conn.execute("UPDATE users SET last_login = NOW() WHERE id = ?", [id]);
