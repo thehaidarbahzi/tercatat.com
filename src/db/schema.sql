@@ -3,6 +3,10 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(255) NOT NULL UNIQUE,
   name VARCHAR(255),
   magic_token VARCHAR(255) UNIQUE,
+  -- Set the first time this email successfully redeems a magic link.
+  -- NULL means the account was auto-created by a request-magic-link call
+  -- but nobody has proven ownership of the inbox yet.
+  email_verified_at TIMESTAMP NULL DEFAULT NULL,
   last_login TIMESTAMP NULL DEFAULT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

@@ -5,6 +5,7 @@ export interface User {
   email: string;
   name: string | null;
   magic_token: string | null;
+  email_verified_at: Date | null;
   last_login: Date | null;
   created_at: Date;
   updated_at: Date;

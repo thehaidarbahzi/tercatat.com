@@ -37,8 +37,8 @@ export async function getFinances(
   const conn = getConnection();
 
   const [rows] = await conn.execute(
-    "SELECT id, user_id, type, amount, description, category, created_at, updated_at FROM finances WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?",
-    [userId, limit, offset]
+    `SELECT id, user_id, type, amount, description, category, created_at, updated_at FROM finances WHERE user_id = ? ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+    [userId]
   );
 
   const financeRows = rows as unknown as FinanceRow[];

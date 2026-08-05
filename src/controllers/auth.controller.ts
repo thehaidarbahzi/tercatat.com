@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { getUserByMagicToken, getUserById, getUserByEmail, updateLastLogin } from "../services/user.service.js";
+import { getUserByMagicToken, getUserById, getUserByEmail, createUser, markEmailVerified, updateLastLogin } from "../services/user.service.js";
 import { createMagicToken, validateMagicToken, consumeMagicToken } from "../services/magicToken.service.js";
 import { signToken } from "../utils/jwt.js";
 import { ApiError } from "../middleware/errorHandler.js";
@@ -21,21 +21,22 @@ export async function requestMagicLink(
       throw new ApiError(400, "Email is required");
     }
 
-    const user = await getUserByEmail(email);
-
-    if (!user) {
-      res.json({ message: "If the email exists, a magic link has been sent." });
-      return;
-    }
+    // Auto-provision: there's no separate signup/invite flow. If this email
+    // hasn't been seen before, create the account now — it only becomes
+    // real once the link below is actually redeemed (magicLogin), which is
+    // the only place identity is proven.
+    const user = (await getUserByEmail(email)) ?? (await createUser(email));
 
     const token = await createMagicToken(user.id);
     const magicLink = `${config.appUrl}/auth/callback?token=${token}`;
 
-    await sendMagicLinkEmail(user.email, magicLink);
+    const sent = await sendMagicLinkEmail(user.email, magicLink);
 
     res.json({
       message: "If the email exists, a magic link has been sent.",
-      magic_link: magicLink,
+      // Only handed back when we couldn't actually email it (dev mode /
+      // SMTP not configured) — never leak it once real delivery works.
+      magic_link: sent ? null : magicLink,
     });
   } catch (err) {
     next(err);
@@ -63,6 +64,7 @@ export async function magicLogin(
     const { user } = result;
 
     await consumeMagicToken(token);
+    await markEmailVerified(user.id);
     await updateLastLogin(user.id);
 
     const jwtToken = signToken({ sub: user.id, email: user.email });

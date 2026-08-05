@@ -33,8 +33,8 @@ export async function getLogs(
   const conn = getConnection();
 
   const [rows] = await conn.execute(
-    "SELECT id, user_id, action, details, ip_address, user_agent, created_at FROM agency_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?",
-    [userId, limit, offset]
+    `SELECT id, user_id, action, details, ip_address, user_agent, created_at FROM agency_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+    [userId]
   );
 
   const logRows = rows as unknown as LogRow[];

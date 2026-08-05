@@ -55,8 +55,8 @@ export async function getTasks(
   const [rows] = await conn.execute(
     `SELECT SQL_CALC_FOUND_ROWS id, user_id, title, description, status, due_date, created_at, updated_at
      FROM tasks WHERE ${whereClause}
-     ORDER BY created_at DESC LIMIT ? OFFSET ?`,
-    [...params, limit, offset]
+     ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+    params
   );
 
   const taskRows = rows as unknown as TaskRow[];
